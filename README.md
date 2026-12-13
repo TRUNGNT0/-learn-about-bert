@@ -29,6 +29,7 @@ Nghiên cứu sử dụng giao thức thử nghiệm thống nhất, đánh giá
 ## Nội dung repository
 
 - `demo-bert-architecture .ipynb`: Notebook thực nghiệm chính, gồm setup, tiền xử lý dữ liệu, huấn luyện, đánh giá, biểu đồ và playground dự đoán cảm xúc.
+- `demoweb/`: Ứng dụng web Flask demo phân loại cảm xúc Anh–Việt sử dụng các mô hình đã huấn luyện.
 - `Bao_cao_IMRaD_BERT.docx`: Báo cáo khoa học theo cấu trúc IMRaD.
 - `BERT cho phân loại cảm xúc Anh–Việt.pptx`: Bộ slide thuyết trình.
 
@@ -40,3 +41,50 @@ Nghiên cứu sử dụng giao thức thử nghiệm thống nhất, đánh giá
 4. Chạy `Run All`.
 
 Notebook lưu kết quả và checkpoint riêng trong thư mục `bert_research_outputs/QUICK` hoặc `bert_research_outputs/FULL`. Các số liệu ở chế độ `QUICK` không dùng để báo cáo.
+
+## Hướng dẫn chạy web demo (Flask)
+
+### 1. Tải kết quả và weights từ Kaggle
+
+Truy cập notebook đã chạy sẵn trên Kaggle tại [bert_run](https://www.kaggle.com/code/trungnguyen0510/bert-run/notebook), mở mục **Output** (hoặc **Output → Data**) và tải 2 tệp sau về thư mục gốc của repository:
+
+- `bert_results_FULL.zip`
+- `bert_weights_FULL.zip`
+
+### 2. Giải nén đúng cấu trúc thư mục
+
+Hai tệp zip đều có thư mục gốc bên trong là `bert_research_outputs/`, vì vậy cần giải nén vào **2 thư mục riêng biệt** (`bert_results_FULL` và `bert_weights_FULL`) để không bị gộp lẫn vào nhau:
+
+```bash
+python3 -m zipfile -e bert_results_FULL.zip bert_results_FULL
+python3 -m zipfile -e bert_weights_FULL.zip bert_weights_FULL
+```
+
+Sau khi giải nén, cấu trúc sẽ có dạng:
+- `bert_results_FULL/bert_research_outputs/FULL/` (chứa `results_summary.csv`, `runs/`, `tokenizers/`, ...)
+- `bert_weights_FULL/bert_research_outputs/FULL/checkpoints/` (chứa các file `.pt` và `.joblib`)
+
+### 3. Tạo môi trường ảo và cài đặt thư viện
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r demoweb/requirements.txt
+```
+
+*(Nếu dùng `uv`: `uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -r demoweb/requirements.txt --index-strategy unsafe-best-match`)*
+
+### 4. Khởi chạy web demo
+
+```bash
+source .venv/bin/activate
+python demoweb/app.py
+```
+
+Mở trình duyệt tại `http://127.0.0.1:5000`.
+
+**Lưu ý:**
+- Các mô hình **TF-IDF + LR**, **Fine-tuned BERT (B0)** và **Improved BERT (B2)** chạy hoàn toàn offline từ checkpoint đã tải.
+- Mô hình **Frozen BERT + LR** sẽ tự tải BERT pre-trained gốc từ HuggingFace trong lần chạy đầu tiên (cần kết nối Internet).
+- Nếu cổng `5000` đang bị chiếm, có thể đổi cổng bằng: `PORT=5001 python demoweb/app.py`.
+- Xem thêm các biến môi trường và endpoint API tại [demoweb/README.md](demoweb/README.md).

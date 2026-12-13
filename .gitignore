@@ -1,0 +1,11 @@
+# Tệp nén kết quả / weights và các thư mục sau khi giải nén
+*.zip
+bert_results_FULL/
+bert_weights_FULL/
+bert_research_outputs/
+
+# Môi trường ảo & cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]

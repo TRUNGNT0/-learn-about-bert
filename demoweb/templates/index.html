@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BERT Sentiment Demo — Anh / Việt</title>
+<style>
+  :root {
+    --bg: #f4f5fb; --card: rgba(255,255,255,.82); --text: #141827; --muted: #6b7280; --border: rgba(15,23,42,.08);
+    --primary: #6366f1; --primary-2: #8b5cf6; --primary-soft: #eef0ff;
+    --neg: #ef4444; --neu: #94a3b8; --pos: #22c55e;
+    --radius: 18px; --shadow: 0 10px 30px -12px rgba(30, 27, 75, .18), 0 2px 6px rgba(30, 27, 75, .04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); min-height: 100vh;
+    background:
+      radial-gradient(900px 500px at 0% -10%, rgba(99,102,241,.18), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(236,72,153,.12), transparent 60%),
+      radial-gradient(700px 600px at 50% 120%, rgba(34,197,94,.10), transparent 60%), var(--bg);
+    background-attachment: fixed;
+  }
+  code { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: .85em; background: rgba(99,102,241,.08); padding: 1px 6px; border-radius: 6px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- hero ---------- */
+  header { padding: 34px 0 8px; }
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; color: var(--primary);
+             background: rgba(99,102,241,.1); border: 1px solid rgba(99,102,241,.2); padding: 5px 12px; border-radius: 999px; }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+  h1 { margin: 14px 0 6px; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -.02em; line-height: 1.15; }
+  h1 .grad { background: linear-gradient(90deg, var(--primary), var(--primary-2) 50%, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 0; max-width: 720px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { background: var(--card); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 14px; padding: 10px 16px; min-width: 96px; box-shadow: var(--shadow); }
+  .stat b { display: block; font-size: 1.15rem; }
+  .stat span { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+  /* ---------- layout ---------- */
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; margin: 22px auto 30px; align-items: start; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.01em; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .section-label { display: block; font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 0 10px; }
+
+  /* ---------- language segmented ---------- */
+  .seg { display: inline-flex; background: #eceef6; padding: 4px; border-radius: 12px; gap: 4px; }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; color: #4b5563; border-radius: 9px; transition: all .2s; }
+  .seg button.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(15,23,42,.1); }
+
+  /* ---------- model tiles ---------- */
+  .models { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .models { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tile { position: relative; text-align: left; border: 1.5px solid var(--border); background: #fff; border-radius: 14px; padding: 14px; cursor: pointer; font: inherit; transition: all .18s; }
+  .tile:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(99,102,241,.45); box-shadow: 0 8px 20px -10px rgba(99,102,241,.5); }
+  .tile.active { border-color: var(--primary); background: linear-gradient(180deg, #fff, var(--primary-soft)); box-shadow: 0 0 0 4px rgba(99,102,241,.12); }
+  .tile:disabled { opacity: .45; cursor: not-allowed; }
+  .tile .ico { font-size: 1.3rem; }
+  .tile .name { font-weight: 700; font-size: .9rem; margin-top: 6px; }
+  .tile .desc { font-size: .74rem; color: var(--muted); margin-top: 2px; }
+  .tile .acc { margin-top: 10px; font-size: .74rem; color: #4338ca; font-weight: 600; }
+  .tile .tag { position: absolute; top: 10px; right: 10px; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+               background: linear-gradient(90deg, var(--primary), var(--primary-2)); color: #fff; padding: 2px 7px; border-radius: 999px; }
+
+  /* ---------- input ---------- */
+  .input-box { position: relative; }
+  textarea { width: 100%; min-height: 130px; resize: vertical; border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 16px 30px; font: inherit; font-size: 1rem; line-height: 1.5; background: #fff; transition: border-color .2s, box-shadow .2s; }
+  textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(99,102,241,.12); }
+  .counter { position: absolute; right: 14px; bottom: 10px; font-size: .74rem; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: .8rem; cursor: pointer; transition: all .15s; }
+  .chip:hover { background: var(--primary-soft); border-color: rgba(99,102,241,.4); color: #3730a3; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 20px; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 20px; font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; transition: transform .15s, box-shadow .15s, opacity .15s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-2)); box-shadow: 0 8px 18px -8px rgba(99,102,241,.7); }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 22px -8px rgba(99,102,241,.8); }
+  .btn-ghost { background: #fff; color: #3730a3; border: 1.5px solid rgba(99,102,241,.35); }
+  .btn-ghost:hover:not(:disabled) { background: var(--primary-soft); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .kbd { font-size: .72rem; color: var(--muted); }
+  .kbd kbd { font-family: inherit; background: #fff; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; color: #4b5563; cursor: pointer; margin-left: auto; user-select: none; }
+  .toggle input { display: none; }
+  .toggle .sw { width: 34px; height: 20px; border-radius: 999px; background: #d1d5db; position: relative; transition: background .2s; flex: none; }
+  .toggle .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .toggle input:checked + .sw { background: var(--primary); }
+  .toggle input:checked + .sw::after { transform: translateX(14px); }
+  .muted { color: var(--muted); font-size: .85rem; }
+
+  /* ---------- result ---------- */
+  .result:empty { display: none; }
+  .result { margin-top: 24px; padding-top: 22px; border-top: 1px dashed rgba(15,23,42,.12); animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .verdict { display: flex; align-items: center; gap: 18px; padding: 18px; border-radius: 16px; margin-bottom: 18px; }
+  .verdict.v-negative { background: linear-gradient(135deg, rgba(239,68,68,.12), rgba(239,68,68,.03)); }
+  .verdict.v-neutral { background: linear-gradient(135deg, rgba(148,163,184,.2), rgba(148,163,184,.05)); }
+  .verdict.v-positive { background: linear-gradient(135deg, rgba(34,197,94,.14), rgba(34,197,94,.03)); }
+  .emoji { font-size: 2.6rem; line-height: 1; }
+  .verdict .lbl { font-size: 1.35rem; font-weight: 800; text-transform: capitalize; letter-spacing: -.01em; }
+  .verdict .meta { color: var(--muted); font-size: .84rem; margin-top: 2px; }
+  .ring { margin-left: auto; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .ring > div { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+  .bar { display: grid; grid-template-columns: 90px 1fr 64px; align-items: center; gap: 12px; margin: 9px 0; font-size: .88rem; }
+  .bar .track { background: #eceef6; border-radius: 999px; height: 12px; overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 999px; width: 0; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; color: #fff; font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+  .bg-negative { background: var(--neg); } .bg-neutral { background: var(--neu); } .bg-positive { background: var(--pos); }
+  .tokens { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .tok { font-family: ui-monospace, Menlo, monospace; font-size: .76rem; background: var(--primary-soft); color: #3730a3; border-radius: 6px; padding: 3px 7px; }
+  .tok.sub { background: #fef3c7; color: #92400e; }
+  .tok.sp { background: #1e1b4b; color: #c7d2fe; }
+  .note { margin-top: 14px; font-size: .84rem; color: #4b5563; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+  tr.win td { background: rgba(99,102,241,.05); }
+  .mini { display: flex; height: 10px; border-radius: 999px; overflow: hidden; min-width: 140px; background: #eceef6; }
+  .err { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 12px 14px; border-radius: 12px; font-size: .88rem; }
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
+  .spinner { width: 18px; height: 18px; border: 2.5px solid #c7d2fe; border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- sidebar ---------- */
+  aside.card { padding: 20px; position: sticky; top: 20px; }
+  aside h2 { font-size: .98rem; }
+  aside .hint { font-size: .76rem; color: var(--muted); margin: 4px 0 14px; }
+  .mrow { padding: 10px 10px; border-radius: 12px; margin: 0 -10px; transition: background .2s; }
+  .mrow.hl { background: var(--primary-soft); }
+  .mrow .top { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; font-weight: 600; }
+  .mrow .top .miss { font-size: .66rem; color: #b91c1c; background: #fee2e2; padding: 1px 7px; border-radius: 999px; }
+  .mline { display: grid; grid-template-columns: 52px 1fr 50px; gap: 8px; align-items: center; font-size: .72rem; color: var(--muted); margin-top: 6px; }
+  .mline .t { height: 6px; background: #eceef6; border-radius: 999px; overflow: hidden; }
+  .mline .f { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--primary-2)); }
+  .mline .f.f1 { background: linear-gradient(90deg, #ec4899, #f59e0b); }
+  .mline b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .side-foot { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: .76rem; color: var(--muted); line-height: 1.55; }
+  footer { text-align: center; color: var(--muted); font-size: .78rem; padding: 0 0 30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> Live demo · MODE=FULL · seed 42</span>
+      <h1>Phân loại cảm xúc <span class="grad">Anh – Việt với BERT</span></h1>
+      <p class="sub">So sánh TF-IDF, Frozen BERT, Fine-tuned B0 và Improved B2 (LLRD) trên SST-2 và UIT-VSFC — các checkpoint được huấn luyện từ notebook.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>2</b><span>Ngôn ngữ</span></div>
+      <div class="stat"><b>4</b><span>Mô hình</span></div>
+      <div class="stat"><b>{{ device|upper }}</b><span>Thiết bị</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <!-- ============ LEFT: input + result ============ -->
+  <section class="card">
+    <div class="card-head">
+      <h2>✍️ Nhập câu cần dự đoán</h2>
+      <div class="seg" id="langSeg">
+        <button data-lang="en" class="active">🇬🇧 English · SST-2</button>
+        <button data-lang="vi">🇻🇳 Tiếng Việt · UIT-VSFC</button>
+      </div>
+    </div>
+    <div class="muted" id="langInfo"></div>
+
+    <span class="section-label">Mô hình</span>
+    <div class="models" id="models"></div>
+    <select id="model" hidden></select>
+
+    <span class="section-label">Câu văn</span>
+    <div class="input-box">
+      <textarea id="text" maxlength="2000" placeholder="Nhập một câu bất kỳ..."></textarea>
+      <span class="counter" id="counter">0 / 2000</span>
+    </div>
+
+    <span class="section-label">Thử nhanh với câu ví dụ</span>
+    <div class="chips" id="examples"></div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnPredict">⚡ Dự đoán</button>
+      <button class="btn btn-ghost" id="btnCompare">📊 So sánh tất cả mô hình</button>
+      <span class="kbd"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+      <label class="toggle" id="normWrap" style="display:none" title="Viết thường, tách dấu câu bằng khoảng trắng — giống định dạng dữ liệu UIT-VSFC">
+        <input type="checkbox" id="normalize" checked><span class="sw"></span> Chuẩn hoá theo UIT-VSFC
+      </label>
+    </div>
+
+    <div class="result" id="result"></div>
+  </section>
+
+  <!-- ============ RIGHT: compact metrics ============ -->
+  <aside class="card">
+    <h2>🏆 Kết quả test</h2>
+    <div class="hint" id="sideHint"></div>
+    <div id="metricsBody"></div>
+    <div class="side-foot">
+      Lần đầu dùng một mô hình BERT sẽ mất vài giây để nạp.<br>
+      <b>Frozen BERT</b> cần Internet ở lần đầu để tải BERT gốc từ HuggingFace.
+    </div>
+  </aside>
+</main>
+
+<footer>Các Hệ Thống Thông Minh · 22Nh15A — Flask demo</footer>
+
+<script>
+const DATASETS = {{ datasets|tojson }};
+const KINDS = {{ kinds|tojson }};
+const AVAILABLE = {{ available|tojson }};
+const METRICS = {{ metrics|tojson }};
+const EXAMPLES = {{ examples|tojson }};
+const COLORS = { negative: "var(--neg)", neutral: "var(--neu)", positive: "var(--pos)" };
+const VI_NAMES = { negative: "Tiêu cực", neutral: "Trung tính", positive: "Tích cực" };
+const EMOJI = { negative: "😞", neutral: "😐", positive: "😊" };
+const TILE = {
+  tfidf: { ico: "📝", name: "TF-IDF + LR", desc: "Baseline từ vựng n-gram" },
+  frozen: { ico: "🧊", name: "Frozen BERT", desc: "BERT gốc + Logistic Reg." },
+  finetuned: { ico: "🎯", name: "Fine-tuned B0", desc: "Fine-tune toàn bộ BERT" },
+  improved: { ico: "🚀", name: "Improved B2", desc: "Warmup + early stop + LLRD", tag: "Best" },
+};
+
+let lang = "en";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x) => x == null ? "—" : (100 * x).toFixed(1) + "%";
+
+function render() {
+  document.querySelectorAll("#langSeg button").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+  const d = DATASETS[lang];
+  $("langInfo").innerHTML = `Backbone <code>${esc(d.model_name)}</code> · Nhãn: ${d.labels.map((l) => `<span class="badge bg-${l}">${esc(l)}</span>`).join(" ")}`;
+  $("normWrap").style.display = lang === "vi" ? "inline-flex" : "none";
+  $("sideHint").textContent = `${d.title} · checkpoint seed 42 (ngoặc: TB 3 seed)`;
+
+  const prev = $("model").value || "improved";
+  $("model").innerHTML = Object.keys(KINDS).map((k) => `<option value="${k}">${k}</option>`).join("");
+  $("model").value = AVAILABLE[lang][prev] ? prev : (Object.keys(KINDS).find((k) => AVAILABLE[lang][k]) || "");
+
+  $("models").innerHTML = Object.keys(KINDS).map((k) => {
+    const t = TILE[k], m = METRICS[lang][k] || {}, ok = AVAILABLE[lang][k];
+    return `<button class="tile" data-kind="${k}" ${ok ? "" : "disabled"} title="${esc(KINDS[k])}">
+      ${t.tag ? `<span class="tag">${t.tag}</span>` : ""}
+      <div class="ico">${t.ico}</div><div class="name">${t.name}</div><div class="desc">${t.desc}</div>
+      <div class="acc">${ok ? `Acc ${pct(m.accuracy)} · F1 ${pct(m.f1_macro)}` : "Thiếu checkpoint"}</div></button>`;
+  }).join("");
+  $("models").querySelectorAll(".tile").forEach((el) => el.onclick = () => { $("model").value = el.dataset.kind; highlight(); });
+
+  $("examples").innerHTML = EXAMPLES[lang].map((t) => `<span class="chip" title="${esc(t)}">${esc(t.length > 52 ? t.slice(0, 50) + "…" : t)}</span>`).join("");
+  $("examples").querySelectorAll(".chip").forEach((c, i) => c.onclick = () => { $("text").value = EXAMPLES[lang][i]; updateCounter(); predict(); });
+
+  $("metricsBody").innerHTML = Object.keys(KINDS).map((k) => {
+    const m = METRICS[lang][k] || {}, ok = AVAILABLE[lang][k];
+    const mean = (v) => m.n_seeds > 1 ? ` <span style="font-weight:400">(${pct(v)})</span>` : "";
+    return `<div class="mrow" data-kind="${k}">
+      <div class="top"><span>${TILE[k].ico} ${TILE[k].name}</span>${ok ? "" : `<span class="miss">thiếu</span>`}</div>
+      <div class="mline"><span>Acc</span><div class="t"><div class="f" style="width:${100 * (m.accuracy || 0)}%"></div></div><b>${pct(m.accuracy)}</b></div>
+      <div class="mline"><span>Macro-F1</span><div class="t"><div class="f f1" style="width:${100 * (m.f1_macro || 0)}%"></div></div><b>${pct(m.f1_macro)}</b></div>
+      ${m.n_seeds > 1 ? `<div class="mline" style="margin-top:2px"><span></span><span>TB 3 seed: ${pct(m.acc_mean)} / ${pct(m.f1m_mean)}</span><span></span></div>` : ""}
+    </div>`;
+  }).join("");
+  highlight();
+}
+
+function highlight() {
+  const k = $("model").value;
+  document.querySelectorAll("#models .tile").forEach((el) => el.classList.toggle("active", el.dataset.kind === k));
+  document.querySelectorAll("#metricsBody .mrow").forEach((el) => el.classList.toggle("hl", el.dataset.kind === k));
+}
+
+function updateCounter() { $("counter").textContent = `${$("text").value.length} / 2000`; }
+
+function tokensHtml(tokens, truncated) {
+  const all = ["[CLS]", ...tokens, "[SEP]"];
+  const t = all.map((x) => `<span class="tok ${x.startsWith("[") && x.endsWith("]") ? "sp" : x.startsWith("##") ? "sub" : ""}">${esc(x)}</span>`).join("");
+  return `<span class="section-label">WordPiece tokens · ${tokens.length}${truncated ? " (đã cắt còn 126)" : ""}
+            &nbsp;<span class="tok sub" style="text-transform:none">##sub-word</span> <span class="tok sp">[special]</span></span>
+          <div class="tokens">${t}</div>`;
+}
+
+function labelName(l) { return lang === "vi" ? `${l} · ${VI_NAMES[l]}` : l; }
+
+async function call(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function setBusy(b, msg) {
+  $("btnPredict").disabled = $("btnCompare").disabled = b;
+  if (b) $("result").innerHTML = `<div class="loading"><div class="spinner"></div>${msg}</div>`;
+}
+
+function payload() { return { lang, text: $("text").value, model: $("model").value, normalize: $("normalize").checked }; }
+
+function animateBars() { requestAnimationFrame(() => document.querySelectorAll("#result .fill[data-w]").forEach((el) => el.style.width = el.dataset.w)); }
+
+async function predict() {
+  setBusy(true, "Đang dự đoán (lần đầu có thể mất vài giây để nạp mô hình)...");
+  try {
+    const r = await call("/api/predict", payload());
+    const c = COLORS[r.label], deg = Math.round(360 * r.confidence);
+    const bars = Object.entries(r.probs).map(([l, p]) => `
+      <div class="bar"><span>${EMOJI[l]} ${esc(l)}</span>
+        <div class="track"><div class="fill" data-w="${(100 * p).toFixed(1)}%" style="background:${COLORS[l]}"></div></div>
+        <b>${pct(p)}</b></div>`).join("");
+    $("result").innerHTML = `
+      <div class="verdict v-${r.label}">
+        <div class="emoji">${EMOJI[r.label]}</div>
+        <div><div class="lbl">${esc(labelName(r.label))}</div>
+          <div class="meta">${esc(r.model)} · ${r.latency_ms.toFixed(1)} ms</div></div>
+        <div class="ring" style="background:conic-gradient(${c} ${deg}deg, #e5e7eb 0)"><div>${pct(r.confidence)}</div></div>
+      </div>
+      ${bars}
+      ${r.normalized ? `<div class="note">Câu sau chuẩn hoá: <code>${esc(r.text)}</code></div>` : ""}
+      ${r.kind === "tfidf" ? "" : tokensHtml(r.tokens, r.truncated)}`;
+    animateBars();
+  } catch (e) {
+    $("result").innerHTML = `<div class="err">❌ ${esc(e.message)}</div>`;
+  } finally { setBusy(false); }
+}
+
+async function compare() {
+  setBusy(true, "Đang chạy tất cả mô hình (có thể mất một lúc khi nạp lần đầu)...");
+  try {
+    const p = payload();
+    p.models = Object.keys(KINDS).filter((k) => AVAILABLE[lang][k]);
+    const r = await call("/api/compare", p);
+    const labels = DATASETS[lang].labels;
+    const rows = r.results.map((x) => x.error
+      ? `<tr><td><b>${TILE[x.kind].ico} ${TILE[x.kind].name}</b></td><td colspan="3"><div class="err" style="padding:8px 10px">${esc(x.error)}</div></td></tr>`
+      : `<tr class="${x.kind === $("model").value ? "win" : ""}"><td><b>${TILE[x.kind].ico} ${TILE[x.kind].name}</b></td>
+           <td><span class="badge bg-${x.label}">${EMOJI[x.label]} ${esc(x.label)}</span></td>
+           <td><div class="mini">${labels.map((l) => `<div title="${l}: ${pct(x.probs[l])}" style="width:${100 * x.probs[l]}%;background:${COLORS[l]}"></div>`).join("")}</div>
+               <div class="muted" style="font-size:.74rem;margin-top:4px">${labels.map((l) => `${l}: ${pct(x.probs[l])}`).join(" · ")}</div></td>
+           <td style="font-variant-numeric:tabular-nums">${x.latency_ms.toFixed(1)} ms</td></tr>`).join("");
+    $("result").innerHTML = `
+      <table><thead><tr><th>Mô hình</th><th>Dự đoán</th><th>Phân bố xác suất</th><th>Thời gian</th></tr></thead><tbody>${rows}</tbody></table>
+      ${r.normalized ? `<div class="note">Câu sau chuẩn hoá: <code>${esc(r.text)}</code></div>` : ""}
+      ${tokensHtml(r.tokens, r.truncated)}`;
+  } catch (e) {
+    $("result").innerHTML = `<div class="err">❌ ${esc(e.message)}</div>`;
+  } finally { setBusy(false); }
+}
+
+document.querySelectorAll("#langSeg button").forEach((b) => b.onclick = () => { lang = b.dataset.lang; $("text").value = ""; updateCounter(); $("result").innerHTML = ""; render(); });
+$("btnPredict").onclick = predict;
+$("btnCompare").onclick = compare;
+$("text").addEventListener("input", updateCounter);
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) predict(); });
+render();
+</script>
+</body>
+</html>
